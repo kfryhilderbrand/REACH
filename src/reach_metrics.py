@@ -106,7 +106,7 @@ def compute_reach_metrics(
     accel_cols: Tuple[str, str, str] = ("accel_0_lin", "accel_1_lin", "accel_2_lin"),
     # Movement unit detection uses speed peaks by default
     movement_unit_signal: str = "speed",  # "speed" or "accel_mag"
-    movement_unit_min_prominence: float = 0.0,
+    movement_unit_min_prominence: float = 0.01,
     # Optional: remove residual bias in accel within the reach to reduce integration drift
     detrend_accel_mean: bool = True,
 ) -> ReachMetrics:
@@ -210,7 +210,12 @@ def compute_reach_metrics(
     else:
         raise ValueError("movement_unit_signal must be 'speed' or 'accel_mag'")
 
-    movement_units = _local_maxima_count(mu_signal, min_prominence=movement_unit_min_prominence)
+    # Every non-degenerate detected reach represents at least one movement unit.
+    # Additional units are counted only when speed has a peak meeting the threshold.
+    movement_units = max(
+        1,
+        _local_maxima_count(mu_signal, min_prominence=movement_unit_min_prominence),
+    )
 
     return ReachMetrics(
         duration_s=duration,
@@ -255,7 +260,7 @@ def summarize_pickle_to_dataframe(
     pkl_path: str | Path,
     *,
     movement_unit_signal: str = "speed",
-    movement_unit_min_prominence: float = 0.0,
+    movement_unit_min_prominence: float = 0.01,
     detrend_accel_mean: bool = True,
 ) -> pd.DataFrame:
     """

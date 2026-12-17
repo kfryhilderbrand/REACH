@@ -10,6 +10,7 @@ import h5py
 import pandas as pd
 from pathlib import Path
 from typing import List, Dict, Optional, Union
+from src.column_units import with_unit
 
 
 def run_for_participant(raw_data_dir: Union[str, Path],
@@ -189,7 +190,7 @@ def add_orientation_columns(
         return
 
     for i in range(4):
-        df[f"orientation_{i}"] = orientation[:, i]
+        df[with_unit(f"orientation_{i}", "unitless")] = orientation[:, i]
 
 
 def build_sensor_dataframe(
@@ -207,7 +208,10 @@ def build_sensor_dataframe(
 
     time_ds = choose_time_dataset(categorized["time"])
     time_data = time_ds[()]
-    df = pd.DataFrame({"time": time_data})
+    time_unit = time_ds.attrs.get("Units", "unknown")
+    if isinstance(time_unit, bytes):
+        time_unit = time_unit.decode("utf-8", errors="replace")
+    df = pd.DataFrame({with_unit("time", str(time_unit)): time_data})
 
     def add_datasets(ds_list: List[h5py.Dataset], prefix: str):
         for ds in ds_list:
@@ -219,6 +223,9 @@ def build_sensor_dataframe(
                 )
                 continue
             cols = dataset_to_columns(ds, prefix=prefix)
+            unit = ds.attrs.get("Units", "unknown")
+            if isinstance(unit, bytes):
+                unit = unit.decode("utf-8", errors="replace")
             for col_name, series in cols.items():
                 if len(series) != len(df):
                     print(
@@ -226,7 +233,7 @@ def build_sensor_dataframe(
                         f"length {len(series)} != time length {len(df)}"
                     )
                     continue
-                df[col_name] = series.values
+                df[with_unit(col_name, str(unit))] = series.values
 
     add_datasets(categorized["accel"], prefix="accel")
     add_datasets(categorized["gyro"], prefix="gyro")

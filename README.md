@@ -163,7 +163,10 @@ Reach_Files/
     20251017-090642_Free_Form.pkl
 ```
 
-These files are intermediate analysis files used by the pipeline.
+These files are intermediate analysis files used by the pipeline. A pickle is
+written for every session with processed sensor data. If no reaches are found,
+the pickle is empty; the corresponding session directory is still created in
+`Reach_Metrics`, with no metric CSVs inside.
 
 ### 4. `Reach_Metrics`
 
@@ -187,6 +190,14 @@ These files contain one row per detected reach and include measurements such as:
 - path length
 - movement units
 - jerk metrics
+
+Generated CSV headers include units in square brackets. Extracted sensor headers
+use the unit metadata stored in the HDF5 datasets (for example, accelerometer
+`[m/s^2]`, gyroscope `[rad/s]`, and sensor time `[microseconds]`). Processed
+sensor time is `[s]`; linear acceleration remains `[m/s^2]`. Reach metric headers
+identify seconds, meters, meters per second, meters per second cubed, or counts
+as appropriate. Joint angle exports identify angles in degrees and durations in
+seconds in their file metadata.
 
 ## What Each Script Does
 

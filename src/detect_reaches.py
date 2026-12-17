@@ -8,6 +8,7 @@ from typing import Dict, List, Optional, Tuple, Iterable, Any
 
 import numpy as np
 import pandas as pd
+from src.column_units import strip_units_from_columns
 
 
 # ======================================================
@@ -263,7 +264,7 @@ def learn_sensor_thresholds(
         sensor_id = parse_sensor_id(csv_path.name)
         if sensor_id is None:
             continue
-        df = pd.read_csv(csv_path)
+        df = strip_units_from_columns(pd.read_csv(csv_path))
         stats = _sensor_signal_stats(df)
         if stats is None:
             continue
@@ -587,7 +588,7 @@ def extract_reach_pickles(
     grouped: Dict[int, Dict[str, Dict[str, Dict[str, pd.DataFrame]]]] = {}
 
     for pnum, test_name, csv_path in iter_csv_files(processed_root, exclusions):
-        df = pd.read_csv(csv_path)
+        df = strip_units_from_columns(pd.read_csv(csv_path))
         sensor_id = parse_sensor_id(csv_path.name)
         #segments = find_activity_periods(df, threshold=threshold)
         #reaches = find_reaches(df, accel_start_thresh=2, accel_end_thresh=1, use_gyro=True)
@@ -608,9 +609,6 @@ def extract_reach_pickles(
 
         reaches = find_reaches(df, **reach_params.as_kwargs())
 
-
-        if not reaches:
-            continue
 
         csv_dict: Dict[str, pd.DataFrame] = {}
         for i, (s, e) in enumerate(reaches):

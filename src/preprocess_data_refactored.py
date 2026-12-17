@@ -7,6 +7,7 @@ Refactor note:
 
 import numpy as np
 import pandas as pd
+from src.column_units import strip_units_from_columns, with_unit
 import os
 from pathlib import Path
 from typing import Union, List, Optional
@@ -222,6 +223,7 @@ def preprocess_sensor_df(
     gyro_drift_cutoff_hz: float = 0.05,
     assume_time_is_epoch_us: bool = True,
 ) -> pd.DataFrame:
+    df = strip_units_from_columns(df)
     if "time" not in df.columns:
         raise KeyError("Expected a 'time' column.")
 
@@ -330,7 +332,10 @@ def preprocess_sensor_df(
 
     print(f"Gravity removal method: {gravity_method}")
 
-    return df_new
+    units = {"time": "s"}
+    units.update({f"accel_{axis}_{kind}": "m/s^2" for axis in range(3) for kind in ("filt", "lin")})
+    units.update({f"gyro_{axis}_{kind}": "rad/s" for axis in range(3) for kind in ("filt", "corr")})
+    return df_new.rename(columns={col: with_unit(col, units[col]) for col in df_new.columns})
 
 
 def preprocess_csv_file(

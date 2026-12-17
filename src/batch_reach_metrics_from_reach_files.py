@@ -8,6 +8,7 @@ from typing import Dict, Any, List, Optional
 import pandas as pd
 
 from src.reach_metrics import compute_reach_metrics
+from src.column_units import with_unit
 
 
 # --------------------------------------------
@@ -35,6 +36,12 @@ def normalize_pickle_to_sensor_map(obj: Dict[str, Any]) -> Dict[str, Dict[str, p
     """
 
     sensor_map: Dict[str, Dict[str, pd.DataFrame]] = {}
+
+    # An empty pickle represents a session where processed files existed but no
+    # reaches were detected. Keep it as an empty map so the session output folder
+    # can still be created without attempting to calculate metrics.
+    if not obj:
+        return sensor_map
 
     for top_key, value in obj.items():
 
@@ -70,7 +77,7 @@ def process_participant_folder(
     output_root: Path,
     *,
     movement_unit_signal: str = "speed",
-    movement_unit_min_prominence: float = 0.05,
+    movement_unit_min_prominence: float = 0.01,
     detrend_accel_mean: bool = True,
 ):
 
@@ -141,6 +148,27 @@ def process_participant_folder(
 
             if rows:
                 df = pd.DataFrame(rows).sort_values("reach_id")
+                metric_units = {
+                    "peak_speed": "m/s",
+                    "peak_velocity_mag": "m/s",
+                    "avg_velocity_x": "m/s",
+                    "avg_velocity_y": "m/s",
+                    "avg_velocity_z": "m/s",
+                    "avg_velocity_mag": "m/s",
+                    "avg_speed": "m/s",
+                    "movement_units": "count",
+                    "path_length": "m",
+                    "jerk_mean": "m/s^3",
+                    "jerk_rms": "m/s^3",
+                    "jerk_peak": "m/s^3",
+                }
+                metric_headers = {
+                    "start_time_s": "start_time [s]",
+                    "duration_s": "duration [s]",
+                    "time_to_peak_speed_s": "time_to_peak_speed [s]",
+                    **{col: with_unit(col, unit) for col, unit in metric_units.items()},
+                }
+                df = df.rename(columns=metric_headers)
                 out_csv = reachfile_out_dir / f"reach_metrics_sensor-{sid_name}.csv"
                 df.to_csv(out_csv, index=False)
                 print(f"    Saved: {out_csv.name}")
@@ -194,7 +222,7 @@ if __name__ == "__main__":
         output_root=r"Reach_Metrics",
         exclude_participants=set(),  # e.g. {"Participant 2"}
         movement_unit_signal="speed",
-        movement_unit_min_prominence=0.05,
+        movement_unit_min_prominence=0.01,
         detrend_accel_mean=True,
     )
 

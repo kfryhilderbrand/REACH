@@ -210,7 +210,7 @@ def run_pipeline(
         output_root=reach_metrics_root,
         exclude_participants=excluded_participant_names,
         movement_unit_signal="speed",
-        movement_unit_min_prominence=0.05,
+        movement_unit_min_prominence=0.01,
         detrend_accel_mean=True,
     )
 
